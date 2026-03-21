@@ -1,0 +1,83 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: operator
+  namespace: default
+  labels:
+    app: operator
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: operator
+  template:
+    metadata:
+      labels:
+        app: operator
+    spec:
+      serviceAccountName: operator-sa
+      containers:
+        - name: operator
+          image: ghcr.io/antoniomartinezfernandez/operator
+          ports:
+            - name: http
+              containerPort: 9090
+          env:
+            - name: PORT
+              value: "9090"
+            - name: STRUCTURED_LOGS
+              value: "true"
+          resources:
+            limits:
+              cpu: 500m
+              memory: 256Mi
+            requests:
+              cpu: 100m
+              memory: 32Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: operator
+  namespace: default
+spec:
+  selector:
+    app: operator
+  type: ClusterIP
+  ports:
+  - name: operator
+    protocol: TCP
+    port: 9090
+    targetPort: http
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: operator-sa
+  namespace: default
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: operator-cr
+rules:
+  - apiGroups:
+      - operators.operator.antonio.cloud
+      - coordination.k8s.io
+    resources:
+      - "*"
+    verbs:
+      - "*"
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: operator-crb
+subjects:
+  - kind: ServiceAccount
+    name: operator-sa
+    namespace: default
+roleRef:
+  kind: ClusterRole
+  name: operator-cr
+  apiGroup: rbac.authorization.k8s.io

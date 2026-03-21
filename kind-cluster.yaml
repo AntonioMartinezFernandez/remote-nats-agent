@@ -1,0 +1,15 @@
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: remote-agents
+nodes:
+- role: control-plane
+  extraMounts:
+  - hostPath: /var/run/docker.sock
+    containerPath: /var/run/docker.sock
+  extraPortMappings:
+  - containerPort: 30422   
+    hostPort: 30422
+  - containerPort: 30311
+    hostPort: 30311
+networking:
+  ipFamily: ipv4

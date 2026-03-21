@@ -1,0 +1,36 @@
+apiVersion: skaffold/v4beta12
+kind: Config
+metadata:
+  name: remote-agents
+
+build:
+  local:
+    push: false
+  artifacts:
+    - image: ghcr.io/antoniomartinezfernandez/operator
+      context: .
+      ko:
+        main: ./cmd/operator
+
+manifests:
+  hooks:
+    before:
+      - host:
+          command:
+            ["echo", "starting"]
+          os: [darwin, linux]
+  rawYaml:
+    - skaffold-operator.yaml
+
+portForward:
+  - resourceType: service
+    resourceName: operator
+    namespace: default
+    port: 9090
+    localPort: 9090
+
+profiles:
+  - name: local
+    activation:
+      - command: dev
+        kubeContext: kind-remote-agents
