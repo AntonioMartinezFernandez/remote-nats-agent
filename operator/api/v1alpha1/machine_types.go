@@ -17,6 +17,8 @@ limitations under the License.
 package v1alpha1
 
 import (
+	"encoding/json"
+
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
@@ -28,8 +30,19 @@ type MachineSpec struct {
 	// INSERT ADDITIONAL SPEC FIELDS - desired state of cluster
 	// Important: Run "make" to regenerate code after modifying this file
 
+	// Enabled is a boolean defining whether the machine should be powered on or off
+	Enabled bool `json:"enabled"`
+
 	// PowerLevel is an integer between 0 and 100 defining the expected power level of the machine
-	PowerLevel int `json:"powerLevel,omitempty"`
+	PowerLevel int `json:"powerLevel"`
+
+	// Tag is an optional string that can be used to label the machine with a custom tag
+	Tag string `json:"tag,omitempty"`
+}
+
+// ! IMPORTANT
+func (s *MachineSpec) Serialize() ([]byte, error) {
+	return json.Marshal(s)
 }
 
 // MachineStatus defines the observed state of Machine.
@@ -37,6 +50,7 @@ type MachineStatus struct {
 	// INSERT ADDITIONAL STATUS FIELD - define observed state of cluster
 	// Important: Run "make" to regenerate code after modifying this file
 
+	SpecsPublishedAt metav1.Time `json:"specsPublishedAt,omitempty"`
 }
 
 // +kubebuilder:object:root=true

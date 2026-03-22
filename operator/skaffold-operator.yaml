@@ -62,8 +62,7 @@ metadata:
   name: operator-cr
 rules:
   - apiGroups:
-      - operators.operator.antonio.cloud
-      - coordination.k8s.io
+      - "*"
     resources:
       - "*"
     verbs:

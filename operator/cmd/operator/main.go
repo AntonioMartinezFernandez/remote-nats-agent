@@ -17,6 +17,7 @@ limitations under the License.
 package main
 
 import (
+	"context"
 	"crypto/tls"
 	"flag"
 	"os"
@@ -24,6 +25,7 @@ import (
 	// Import all Kubernetes client auth plugins (e.g. Azure, GCP, OIDC, etc.)
 	// to ensure that exec-entrypoint and run can make use of them.
 	_ "k8s.io/client-go/plugin/pkg/client/auth"
+	"k8s.io/utils/clock"
 
 	"k8s.io/apimachinery/pkg/runtime"
 	utilruntime "k8s.io/apimachinery/pkg/util/runtime"
@@ -37,12 +39,16 @@ import (
 
 	operatorsv1alpha1 "github.com/AntonioMartinezFernandez/remote-nats-agent/operator/api/v1alpha1"
 	"github.com/AntonioMartinezFernandez/remote-nats-agent/operator/internal/controller"
+	transceiver "github.com/AntonioMartinezFernandez/remote-nats-agent/operator/internal/transceiver"
 	// +kubebuilder:scaffold:imports
 )
 
 var (
 	scheme   = runtime.NewScheme()
 	setupLog = ctrl.Log.WithName("setup")
+
+	//! IMPORTANT
+	natsURL = "nats://nats.poc.svc.cluster.local:4222"
 )
 
 func init() {
@@ -53,6 +59,8 @@ func init() {
 }
 
 func main() {
+	rootCtx := context.Background()
+
 	var metricsAddr string
 	var enableLeaderElection bool
 	var probeAddr string
@@ -142,9 +150,21 @@ func main() {
 		os.Exit(1)
 	}
 
+	//! IMPORTANT
+	controllerTransceiver, err := transceiver.NewNATSControllerTransceiver(rootCtx, natsURL)
+	if err != nil {
+		setupLog.Error(err, "unable to create machine transceiver")
+		os.Exit(1)
+	}
+
+	//! IMPORTANT
+	controllerTransceiver.StartReceivingEvents(rootCtx, transceiver.EventPrinterHandler)
+
 	if err = (&controller.MachineReconciler{
-		Client: mgr.GetClient(),
-		Scheme: mgr.GetScheme(),
+		Client:                mgr.GetClient(),
+		Scheme:                mgr.GetScheme(),
+		Clock:                 clock.RealClock{},
+		ControllerTransceiver: controllerTransceiver, //! IMPORTANT
 	}).SetupWithManager(mgr); err != nil {
 		setupLog.Error(err, "unable to create controller", "controller", "Machine")
 		os.Exit(1)

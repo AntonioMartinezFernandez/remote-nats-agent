@@ -3,7 +3,8 @@ kind: Machine
 metadata:
   labels:
     app.kubernetes.io/name: operator
-    app.kubernetes.io/managed-by: kustomize
-  name: machine-sample
+  name: b8ed5b99-63a7-44a1-a3b4-90b8e1655db6-0000
 spec:
-  powerLevel: 50
+  enabled: true
+  powerLevel: 15
+  tag: "test-machine-1"

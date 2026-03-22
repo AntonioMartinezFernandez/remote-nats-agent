@@ -7,7 +7,8 @@
 make create-cluster
 make install-infra
 kubectl apply -f infra/nats-route.yaml
-make test-nats
+kubectl get svc -n traefik # PORT 4222:30422/TCP is the one used to connect to NATS through Traefik
+make test-nats # Wait 30s to stabilize NATS and Traefik before running this command
 
 # Run the operator
 cd operator
@@ -18,8 +19,12 @@ make run
 kubectl apply -f config/samples/operators_v1alpha1_machine.yaml
 
 # Run the remote service
-cd ../machinelet
-make run
+make machinelet
+
+# Update/Delete/Recreate the Machine CR to see how the operator and the machinelet react to those changes
+
+# Spawn multiple machines
+./scripts/spawn-machines.sh 100 default
 ```
 
 ### NATS UI
@@ -46,3 +51,18 @@ brew install nats-io/nats-tools/nats
 nats sub test --server nats://localhost:30422
 nats pub test --server nats://localhost:30422 "hello jetstream"
 ```
+
+## Pending work
+
+- [ ] Avoid the processment of specs in the machinelet if the hash of the spec is the same as the previous one (we can store the last hash in memory in the machinelet, and update it every time we process a new spec)
+- [ ] Create a `MachineReady` condition in the Machine CR to reflect the state of the machinelet (e.g., if the machinelet sends a heartbeat every 30s, we can set the condition to True if we receive a heartbeat in the last 60s, and False otherwise, starting with False in the first reconciliation loop)
+- [ ] Process machine events in parallel in the operator to improve the performance when we have a large number of machines (e.g., >1000 machines)
+- [ ] Tests
+- [ ] Observability
+
+## Notes
+
+All relevant code is tagged with `//! IMPORTANT`, so you can easily find it and understand the interesting parts of the implementation
+
+Screenshot:
+![Working Machinelet Transceiver](./assets/screenshot.png)

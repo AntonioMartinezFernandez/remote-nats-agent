@@ -94,9 +94,16 @@ lint-fix: golangci-lint ## Run golangci-lint linter and perform fixes
 build: manifests generate fmt vet ## Build manager binary.
 	go build -o bin/manager cmd/main.go
 
+#! IMPORTANT
 .PHONY: run
 run: manifests generate fmt vet ## Run a controller from your host.
 	skaffold dev  --wait-for-deletions=false  --cleanup=false
+
+#! IMPORTANT
+.PHONY: machinelet
+machinelet:
+	@echo "Running machinelet..."
+	go run cmd/machinelet/main.go
 
 .PHONY: debug
 debug:
