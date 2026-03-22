@@ -17,14 +17,17 @@ type RemoteMachineTransceiver interface {
 	SendEvent(context.Context, string, []byte) error
 
 	// StartReceivingSpecs starts receiving MachineSpec updates from the controller and calls the given callback function whenever a new MachineSpec is received
-	StartReceivingSpecs(context.Context, string, MachineSpecsReceivedHandler) error
+	StartReceivingSpecs(context.Context, int, string, MachineSpecsReceivedHandler) error
 }
 
 type NATSRemoteMachineTransceiver struct {
 	natsJetstream jetstream.JetStream
 }
 
-func NewNATSRemoteMachineTransceiver(ctx context.Context, natsHost string) (*NATSRemoteMachineTransceiver, error) {
+func NewNATSRemoteMachineTransceiver(
+	ctx context.Context,
+	natsHost string,
+) (*NATSRemoteMachineTransceiver, error) {
 	natsConn, err := nats.Connect(natsHost)
 	if err != nil {
 		return nil, err
@@ -40,7 +43,11 @@ func NewNATSRemoteMachineTransceiver(ctx context.Context, natsHost string) (*NAT
 	}, nil
 }
 
-func (t *NATSRemoteMachineTransceiver) SendEvent(ctx context.Context, machineName string, event []byte) error {
+func (t *NATSRemoteMachineTransceiver) SendEvent(
+	ctx context.Context,
+	machineName string,
+	event []byte,
+) error {
 	ack, err := t.natsJetstream.Publish(ctx, fmt.Sprintf("machines.%s.events", machineName), event)
 	if err != nil {
 		return err
@@ -53,9 +60,14 @@ func (t *NATSRemoteMachineTransceiver) SendEvent(ctx context.Context, machineNam
 
 func (t *NATSRemoteMachineTransceiver) StartReceivingSpecs(
 	ctx context.Context,
+	batchSize int,
 	machineName string,
 	eventHandler MachineSpecsReceivedHandler,
 ) error {
+	if batchSize <= 0 {
+		batchSize = 10
+	}
+
 	machineSpecsSubject := machineSpecsSubject(machineName)
 	consumerName := machineName + "-specs-consumer"
 
@@ -97,7 +109,7 @@ func (t *NATSRemoteMachineTransceiver) StartReceivingSpecs(
 			}
 
 			// Fetch batch (pull)
-			msgs, err := cons.Fetch(fetchBatch, jetstream.FetchMaxWait(fetchWait))
+			msgs, err := cons.Fetch(batchSize, jetstream.FetchMaxWait(fetchWait))
 			if err != nil {
 				// Normal timeout -> just continue to the next iteration to check for context cancellation
 				fmt.Printf("error fetching messages from NATS stream %s: %v\n", machineEventsStreamName, err)

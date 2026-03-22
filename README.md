@@ -56,7 +56,7 @@ nats pub test --server nats://localhost:30422 "hello jetstream"
 
 - [ ] Avoid the processment of specs in the machinelet if the hash of the spec is the same as the previous one (we can store the last hash in memory in the machinelet, and update it every time we process a new spec)
 - [ ] Create a `MachineReady` condition in the Machine CR to reflect the state of the machinelet (e.g., if the machinelet sends a heartbeat every 30s, we can set the condition to True if we receive a heartbeat in the last 60s, and False otherwise, starting with False in the first reconciliation loop)
-- [ ] Process machine events in parallel in the operator to improve the performance when we have a large number of machines (e.g., >1000 machines)
+- [ ] Implement mTLS authentication between the machinelet and the NATS server to improve the security of the communication (e.g., using cert-manager to generate and manage the certificates)
 - [ ] Tests
 - [ ] Observability
 

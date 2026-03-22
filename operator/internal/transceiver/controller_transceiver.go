@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"sync"
 	"time"
 
 	"github.com/nats-io/nats.go"
@@ -17,7 +18,7 @@ type ControllerTransceiver interface {
 	SendSpecs(context.Context, string, []byte) error
 
 	// StartReceivingEvents starts receiving events from the remote machines and calls the given callback function whenever a new event is received
-	StartReceivingEvents(context.Context, MachineEventHandler) error
+	StartReceivingEvents(context.Context, int, MachineEventHandler) error
 }
 
 type NATSControllerTransceiver struct {
@@ -58,7 +59,11 @@ func NewNATSControllerTransceiver(ctx context.Context, natsHost string) (*NATSCo
 	}, nil
 }
 
-func (t *NATSControllerTransceiver) SendSpecs(ctx context.Context, machineName string, specs []byte) error {
+func (t *NATSControllerTransceiver) SendSpecs(
+	ctx context.Context,
+	machineName string,
+	specs []byte,
+) error {
 	ack, err := t.natsJetstream.Publish(ctx, fmt.Sprintf("machines.%s.specs", machineName), specs)
 	if err != nil {
 		return err
@@ -69,7 +74,15 @@ func (t *NATSControllerTransceiver) SendSpecs(ctx context.Context, machineName s
 	return err
 }
 
-func (t *NATSControllerTransceiver) StartReceivingEvents(ctx context.Context, eventHandler MachineEventHandler) error {
+func (t *NATSControllerTransceiver) StartReceivingEvents(
+	ctx context.Context,
+	batchSize int,
+	eventHandler MachineEventHandler,
+) error {
+	if batchSize <= 0 {
+		batchSize = 10
+	}
+
 	// Ensure stream exists
 	if _, err := t.natsJetstream.Stream(ctx, machineEventsStreamName); err != nil {
 		if !errors.Is(err, jetstream.ErrStreamNotFound) {
@@ -118,7 +131,7 @@ func (t *NATSControllerTransceiver) StartReceivingEvents(ctx context.Context, ev
 			}
 
 			// Fetch batch (pull)
-			msgs, err := cons.Fetch(fetchBatch, jetstream.FetchMaxWait(fetchWait))
+			msgs, err := cons.Fetch(batchSize, jetstream.FetchMaxWait(fetchWait))
 			if err != nil {
 				// Normal timeout -> just continue to the next iteration to check for context cancellation
 				fmt.Printf("error fetching messages from NATS stream %s: %v\n", machineEventsStreamName, err)
@@ -126,25 +139,37 @@ func (t *NATSControllerTransceiver) StartReceivingEvents(ctx context.Context, ev
 				continue
 			}
 
+			sem := make(chan struct{}, batchSize) // semaphore to limit the number of concurrent workers to batchSize
+			var wg sync.WaitGroup
 			for msg := range msgs.Messages() {
-				subj := msg.Subject()
-				machineName := extractMachineNameFromEventSubject(subj)
-				if machineName == "" {
-					// Invalid subject format, just ack to discard the message
-					fmt.Printf("received message with invalid subject %s, discarding\n", subj)
+				wg.Add(1)
+
+				// acquire worker slot
+				sem <- struct{}{}
+
+				go func(msg jetstream.Msg) {
+					defer wg.Done()
+					defer func() { <-sem }() // release slot
+
+					subj := msg.Subject()
+					machineName := extractMachineNameFromEventSubject(subj)
+
+					if machineName == "" {
+						fmt.Printf("received message with invalid subject %s, discarding\n", subj)
+						_ = msg.Ack()
+						return
+					}
+
+					if err := eventHandler(machineName, msg.Data()); err != nil {
+						_ = msg.Nak()
+						return
+					}
+
 					_ = msg.Ack()
-					continue
-				}
-
-				// Process the event with the provided event handler callback
-				if err := eventHandler(machineName, msg.Data()); err != nil {
-					// no ack → will be redelivered after AckWait duration. Optionally, we could also use msg.Nak() to trigger redelivery with backoff immediately
-					_ = msg.Nak()
-					continue
-				}
-
-				_ = msg.Ack()
+				}(msg)
 			}
+
+			wg.Wait() // wait for all workers to finish before fetching the next batch
 		}
 	}()
 

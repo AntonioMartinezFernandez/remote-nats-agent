@@ -158,7 +158,7 @@ func main() {
 	}
 
 	//! IMPORTANT
-	controllerTransceiver.StartReceivingEvents(rootCtx, transceiver.EventPrinterHandler)
+	controllerTransceiver.StartReceivingEvents(rootCtx, 100, transceiver.EventPrinterHandler)
 
 	if err = (&controller.MachineReconciler{
 		Client:                mgr.GetClient(),

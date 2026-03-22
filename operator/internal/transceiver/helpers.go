@@ -13,7 +13,6 @@ const (
 	machinesEventsSubject   = "machines.*.events"
 	eventsConsumerName      = "machines-events-consumer"
 	specsConsumerName       = "machines-specs-consumer"
-	fetchBatch              = 10
 	fetchWait               = 5 * time.Second
 	retryDelay              = 2 * time.Second
 )

@@ -37,7 +37,7 @@ func main() {
 			os.Exit(1)
 		}
 
-		err = machineTransceiver.StartReceivingSpecs(rootCtx, machineName, transceiver.SpecsPrinterHandler)
+		err = machineTransceiver.StartReceivingSpecs(rootCtx, 10, machineName, transceiver.SpecsPrinterHandler)
 		if err != nil {
 			fmt.Printf("unable to start receiving specs %v", err)
 			os.Exit(1)
