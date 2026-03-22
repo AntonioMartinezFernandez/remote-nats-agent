@@ -40,6 +40,7 @@ func NewNATSControllerTransceiver(ctx context.Context, natsHost string) (*NATSCo
 	_, err = natsJetstream.CreateStream(ctx, jetstream.StreamConfig{
 		Name:     machineSpecsStreamName,
 		Subjects: []string{machinesSpecsSubject},
+		Storage:  jetstream.FileStorage, //! IMPORTANT
 	})
 	if err != nil {
 		return nil, fmt.Errorf("creating machine-specs stream: %w", err)
@@ -49,6 +50,7 @@ func NewNATSControllerTransceiver(ctx context.Context, natsHost string) (*NATSCo
 	_, err = natsJetstream.CreateStream(ctx, jetstream.StreamConfig{
 		Name:     machineEventsStreamName,
 		Subjects: []string{machinesEventsSubject},
+		Storage:  jetstream.FileStorage, //! IMPORTANT
 	})
 	if err != nil {
 		return nil, fmt.Errorf("creating machine-events stream: %w", err)
@@ -81,21 +83,6 @@ func (t *NATSControllerTransceiver) StartReceivingEvents(
 ) error {
 	if batchSize <= 0 {
 		batchSize = 10
-	}
-
-	// Ensure stream exists
-	if _, err := t.natsJetstream.Stream(ctx, machineEventsStreamName); err != nil {
-		if !errors.Is(err, jetstream.ErrStreamNotFound) {
-			return err
-		}
-		_, err = t.natsJetstream.CreateStream(ctx, jetstream.StreamConfig{
-			Name:     machineEventsStreamName,
-			Subjects: []string{machinesEventsSubject},
-			Storage:  jetstream.FileStorage,
-		})
-		if err != nil {
-			return err
-		}
 	}
 
 	// Create / obtain durable consumer
