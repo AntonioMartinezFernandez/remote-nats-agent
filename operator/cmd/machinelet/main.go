@@ -18,6 +18,7 @@ var (
 	machineNameBase = "b8ed5b99-63a7-44a1-a3b4-90b8e1655db6"
 
 	machinesCounter = 100
+	eventsPeriod    = 30 * time.Second
 )
 
 func main() {
@@ -44,7 +45,7 @@ func main() {
 		}
 
 		go func(machineName string) {
-			ticker := time.NewTicker(60 * time.Second)
+			ticker := time.NewTicker(eventsPeriod)
 			defer ticker.Stop()
 
 			for {
