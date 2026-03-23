@@ -3,7 +3,7 @@ kind: Machine
 metadata:
   labels:
     app.kubernetes.io/name: operator
-  name: b8ed5b99-63a7-44a1-a3b4-90b8e1655db6-0000
+  name: b8ed5b99-63a7-44a1-a3b4-90b8e1655db6-0001
 spec:
   enabled: true
   powerLevel: 15

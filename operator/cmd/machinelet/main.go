@@ -17,7 +17,7 @@ var (
 
 	machineNameBase = "b8ed5b99-63a7-44a1-a3b4-90b8e1655db6"
 
-	machinesCounter = 100
+	machinesCounter = 10
 	eventsPeriod    = 30 * time.Second
 )
 
@@ -28,7 +28,7 @@ func main() {
 
 	for i := range machinesCounter {
 		// convert i to string with 4 digits, padded with zeros if necessary
-		machineName := machineNameBase + fmt.Sprintf("-%04d", i)
+		machineName := machineNameBase + fmt.Sprintf("-%04d", i+1)
 		fmt.Printf("Machine: %s\n", machineName)
 
 		//! IMPORTANT
