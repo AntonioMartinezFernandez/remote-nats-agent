@@ -1,3 +1,6 @@
+# Default number of machines if not specified
+NUM_MACHINES ?= 100
+
 # Image URL to use all building/pushing image targets
 IMG ?= controller:latest
 # ENVTEST_K8S_VERSION refers to the version of kubebuilder assets to be downloaded by envtest binary.
@@ -103,7 +106,7 @@ run: manifests generate fmt vet ## Run a controller from your host.
 .PHONY: machinelet
 machinelet:
 	@echo "Running machinelet..."
-	go run cmd/machinelet/main.go
+	NUM_MACHINES=$(NUM_MACHINES) go run cmd/machinelet/main.go
 
 .PHONY: debug
 debug:

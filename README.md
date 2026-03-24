@@ -15,16 +15,11 @@ cd operator
 make install
 make run
 
-# Create a new Machine CR in the cluster
-kubectl apply -f config/samples/operators_v1alpha1_machine.yaml
-
-# Run the remote service
-make machinelet
-
-# Update/Delete/Recreate the Machine CR to see how the operator and the machinelet react to those changes
-
 # Spawn multiple machines
 ./scripts/spawn-machines.sh 100 default
+
+# Run the remote agents (machinelets)
+make machinelet NUM_MACHINES=100
 ```
 
 ### NATS UI

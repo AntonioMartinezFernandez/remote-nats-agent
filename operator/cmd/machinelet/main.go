@@ -1,3 +1,5 @@
+// Usage: NUM_MACHINES=100 go run cmd/machinelet/main.go
+
 package main
 
 import (
@@ -5,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"os/signal"
+	"strconv"
 	"syscall"
 	"time"
 
@@ -17,14 +20,19 @@ var (
 
 	machineNameBase = "b8ed5b99-63a7-44a1-a3b4-90b8e1655db6"
 
-	machinesCounter = 10
-	eventsPeriod    = 30 * time.Second
+	eventsPeriod = 45 * time.Second
 )
 
 func main() {
+	machinesCounter, err := strconv.Atoi(os.Getenv("NUM_MACHINES"))
+	if err != nil {
+		fmt.Printf("Invalid number of machines: %v", err)
+		os.Exit(1)
+	}
+
 	rootCtx, cancel := context.WithCancel(context.Background())
 
-	fmt.Printf("Running multiple (%d) Machinelet...\n", machinesCounter)
+	fmt.Printf("Running multiple (%d) Machinelets...\n", machinesCounter)
 
 	for i := range machinesCounter {
 		// convert i to string with 4 digits, padded with zeros if necessary
