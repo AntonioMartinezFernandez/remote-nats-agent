@@ -1,0 +1,40 @@
+# nats-pki.yaml
+---
+# Bootstrap: a self-signed issuer just to create the CA cert
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: selfsigned-bootstrap
+spec:
+  selfSigned: {}
+
+---
+# The CA certificate itself
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: nats-ca
+  namespace: poc
+spec:
+  isCA: true
+  commonName: nats-ca
+  secretName: nats-ca-secret
+  duration: 87600h   # 10 years
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+  issuerRef:
+    name: selfsigned-bootstrap
+    kind: ClusterIssuer
+    group: cert-manager.io
+
+---
+# Issuer backed by the CA — used for all subsequent certs
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: nats-ca-issuer
+  namespace: poc
+spec:
+  ca:
+    secretName: nats-ca-secret

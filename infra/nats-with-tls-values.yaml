@@ -1,0 +1,52 @@
+# nats-with-tls-values.yaml
+config:
+  jetstream:
+    enabled: true
+
+  # TLS config written directly into the NATS config file
+  tls:
+    cert_file: "/etc/nats-certs/server/tls.crt"
+    key_file:  "/etc/nats-certs/server/tls.key"
+    ca_file:   "/etc/nats-certs/ca/tls.crt"
+    verify: true          # ← enforces mTLS: clients MUST present a valid cert
+
+jetstream:
+  enabled: true
+
+cluster:
+  enabled: false
+
+# Mount the secrets into the NATS container
+podTemplate:
+  merge:
+    spec:
+      volumes:
+        - name: nats-server-tls
+          secret:
+            secretName: nats-server-tls
+        - name: nats-ca-tls
+          secret:
+            secretName: nats-ca-secret
+
+container:
+  merge:
+    volumeMounts:
+      - name: nats-server-tls
+        mountPath: /etc/nats-certs/server
+        readOnly: true
+      - name: nats-ca-tls
+        mountPath: /etc/nats-certs/ca
+        readOnly: true
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+service:
+  ports:
+    nats:
+      port: 4222

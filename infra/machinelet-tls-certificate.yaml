@@ -1,0 +1,18 @@
+# machinelet-tls-certificate.yaml
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: nats-client-b8ed5b99-63a7-44a1-a3b4-90b8e1655db6-0001
+  namespace: poc
+spec:
+  secretName: nats-client-b8ed5b99-63a7-44a1-a3b4-90b8e1655db6-0001-tls
+  duration: 8760h
+  renewBefore: 720h
+  commonName: b8ed5b99-63a7-44a1-a3b4-90b8e1655db6-0001 # identifies this client
+  usages:
+    - client auth
+    - digital signature
+    - key encipherment
+  issuerRef:
+    name: nats-ca-issuer
+    kind: Issuer
